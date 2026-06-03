@@ -2,14 +2,17 @@ from fastapi import FastAPI
 from app.routes.user_routes import router as user_router
 
 app = FastAPI(
-    title="Device Systems API",
-    description="API REST para la gestión de usuarios del sistema de equipos",
-    version="1.0"
+    title="device_systems API",
+    description="API REST avanzada para la gestión de usuarios del sistema device_systems, implementando patrones profesionales de inyección de dependencias y arquitectura limpia por capas.",
+    version="2.0.0",
+    contact={
+        "name": "Cesar - Aprendiz SENA",
+    }
 )
 
-# Incluir las rutas modulares de usuarios
+# Incluir rutas modulares
 app.include_router(user_router)
 
-@app.get("/")
+@app.get("/", tags=["General"])
 def inicio():
-    return {"mensaje": "Bienvenido a la API de device_systems. Ve a /docs para ver la documentación"}
+    return {"mensaje": "Evolución de device_systems activa. Dirígete a /docs o /redoc para pruebas."}

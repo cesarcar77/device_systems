@@ -1,7 +1,7 @@
 from pydantic import BaseModel, EmailStr, Field
-from typing import Literal
+from typing import Literal, Optional
 
-# Modelo para Recibir Datos (Lo que envía el cliente al hacer POST)
+# Esquema para la creación (POST) y actualización completa (PUT)
 class UserCreate(BaseModel):
     id: int
     name: str = Field(..., min_length=3, description="El nombre debe tener mínimo 3 caracteres")
@@ -9,7 +9,14 @@ class UserCreate(BaseModel):
     role: Literal["admin", "support", "user"] = Field(..., description="Roles permitidos")
     is_active: bool = True
 
-# Modelo para Responder Datos (Response Model - Oculta datos sensibles si los hubiera)
+# Esquema para actualización parcial (PATCH) - Todo es opcional
+class UserUpdatePartial(BaseModel):
+    name: Optional[str] = Field(None, min_length=3)
+    email: Optional[EmailStr] = None
+    role: Optional[Literal["admin", "support", "user"]] = None
+    is_active: Optional[bool] = None
+
+# Esquema de respuesta (Response Model)
 class UserResponse(BaseModel):
     id: int
     name: str
