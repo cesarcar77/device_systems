@@ -1,18 +1,20 @@
+# app/main.py
 from fastapi import FastAPI
-from app.routes.user_routes import router as user_router
+from app.database.connection import engine, Base
+from app.routes import user_routes
+
+# Crear las tablas en la base de datos SQLite de forma automática
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="device_systems API",
-    description="API REST avanzada para la gestión de usuarios del sistema device_systems, implementando patrones profesionales de inyección de dependencias y arquitectura limpia por capas.",
-    version="2.0.0",
-    contact={
-        "name": "Cesar - Aprendiz SENA",
-    }
+    title="Device Systems API",
+    description="API REST para la gestión de usuarios con persistencia en base de datos utilizando SQLAlchemy y SQLite.",
+    version="2.0.0"
 )
 
-# Incluir rutas modulares
-app.include_router(user_router)
+# Registrar las rutas del recurso users
+app.include_router(user_routes.router)
 
-@app.get("/", tags=["General"])
-def inicio():
-    return {"mensaje": "Evolución de device_systems activa. Dirígete a /docs o /redoc para pruebas."}
+@app.get("/", tags=["Root"])
+def read_root():
+    return {"message": "Bienvenido a la API de Device Systems con SQLAlchemy"}

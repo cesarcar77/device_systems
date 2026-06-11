@@ -1,56 +1,79 @@
-from fastapi import HTTPException
-from app.data.users_db import db_users
-from app.schemas.user_schema import UserCreate, UserUpdatePartial
+# app/services/user_service.py
+from sqlalchemy.orm import Session
+from app.models.user_model import UserModel
+from app.schemas.user_schema import UserCreate, UserUpdate, UserPatch
+from typing import Optional
 
-class UserService:
+# 1. BUSCAR USUARIO POR ID
+def get_user_by_id(db: Session, user_id: int):
+    return db.query(UserModel).filter(UserModel.id == user_id).first()
+
+# 2. BUSCAR USUARIO POR EMAIL (Útil para evitar duplicados)
+def get_user_by_email(db: Session, email: str):
+    return db.query(UserModel).filter(UserModel.email == email).first()
+
+# 3. LISTAR USUARIOS CON FILTROS Y ORDENAMIENTO
+def get_users(
+    db: Session, 
+    role: Optional[str] = None, 
+    is_active: Optional[bool] = None, 
+    order_by: Optional[str] = "name"
+):
+    query = db.query(UserModel)
     
-    @staticmethod
-    def get_all(role: str = None, is_active: bool = None):
-        usuarios = db_users
-        if role:
-            usuarios = [u for u in usuarios if u["role"] == role]
-        if is_active is not None:
-            usuarios = [u for u in usuarios if u["is_active"] == is_active]
-        return usuarios
-
-    @staticmethod
-    def create(user_data: UserCreate):
-        # Validar correo duplicado
-        if any(u["email"] == user_data.email for u in db_users):
-            raise HTTPException(status_code=400, detail="El correo electrónico ya está registrado")
+    # Filtrar por rol si se solicita
+    if role:
+        query = query.filter(UserModel.role == role)
         
-        # Validar ID duplicado
-        if any(u["id"] == user_data.id for u in db_users):
-            raise HTTPException(status_code=400, detail="El ID de usuario ya existe")
+    # Filtrar por estado (activo/inactivo) si se solicita
+    if is_active is not None:
+        query = query.filter(UserModel.is_active == is_active)
+        
+    # Ordenamiento por nombre o fecha de creación
+    if order_by == "created_at":
+        query = query.order_by(UserModel.created_at.desc())
+    else:
+        query = query.order_by(UserModel.name.asc())
+        
+    return query.all()
 
-        nuevo_usuario = user_data.model_dump()
-        db_users.append(nuevo_usuario)
-        return nuevo_usuario
+# 4. CREAR USUARIO
+def create_user(db: Session, user: UserCreate):
+    db_user = UserModel(
+        name=user.name,
+        email=user.email,
+        role=user.role
+    )
+    db.add(db_user)       # Agrega el objeto a la sesión
+    db.commit()          # Guarda los cambios en la base de datos
+    db.refresh(db_user)    # Trae el ID generado automáticamente
+    return db_user
 
-    @staticmethod
-    def update_complete(usuario_existente: dict, user_data: UserCreate):
-        # Validar si el nuevo correo colisiona con otro usuario distinto
-        if any(u["email"] == user_data.email and u["id"] != usuario_existente["id"] for u in db_users):
-            raise HTTPException(status_code=400, detail="El correo electrónico ya está en uso por otro usuario")
+# 5. ACTUALIZACIÓN COMPLETA (PUT)
+def update_user_complete(db: Session, db_user: UserModel, user_data: UserUpdate):
+    db_user.name = user_data.name
+    db_user.email = user_data.email
+    db_user.role = user_data.role
+    db_user.is_active = user_data.is_active
+    
+    db.commit()
+    db.refresh(db_user)
+    return db_user
 
-        usuario_existente.update(user_data.model_dump())
-        return usuario_existente
+# 6. ACTUALIZACIÓN PARCIAL (PATCH)
+def update_user_partial(db: Session, db_user: UserModel, user_data: UserPatch):
+    # Convertimos el esquema a diccionario excluyendo lo que venga como None
+    update_dict = user_data.model_dump(exclude_unset=True)
+    
+    for key, value in update_dict.items():
+        setattr(db_user, key, value)   # Cambia dinámicamente las propiedades del modelo
+        
+    db.commit()
+    db.refresh(db_user)
+    return db_user
 
-    @staticmethod
-    def update_partial(usuario_existente: dict, user_data: UserUpdatePartial):
-        # Fase 3: Lanzar 400 Bad Request si el cuerpo viene completamente vacío
-        datos_actualizar = user_data.model_dump(exclude_unset=True)
-        if not datos_actualizar:
-            raise HTTPException(status_code=400, detail="Debe proporcionar al menos un campo para actualizar")
-
-        if "email" in datos_actualizar:
-            if any(u["email"] == datos_actualizar["email"] and u["id"] != usuario_existente["id"] for u in db_users):
-                raise HTTPException(status_code=400, detail="El correo electrónico ya está en uso por otro usuario")
-
-        usuario_existente.update(datos_actualizar)
-        return usuario_existente
-
-    @staticmethod
-    def delete(usuario_existente: dict):
-        db_users.remove(usuario_existente)
-        return {"error": False, "message": "Usuario eliminado correctamente", "status_code": 200}
+# 7. ELIMINAR USUARIO
+def delete_user(db: Session, db_user: UserModel):
+    db.delete(db_user)
+    db.commit()
+    return True
