@@ -102,3 +102,42 @@ Conflicto de Identidad o Correo Duplicado (400 Bad Request): Validado en la crea
 
 ![Panel de Documentación](imagenes/api_home_v2.png)
 ![Panel de Documentación](imagenes/redoc_v2.png)
+
+# Device Systems API - Avanzado (FastAPI + SQLAlchemy + Alembic)
+
+Evolución del sistema de gestión de inventario y préstamo de equipos tecnológicos incorporando asociaciones relacionales, migraciones controladas y consultas avanzadas con Joins.
+
+## 🚀 Fases del Proyecto Implementadas
+
+### 1. Inicialización y Migraciones con Alembic
+* Inicialización del entorno de migraciones.
+* Configuración de la metadata modular en `env.py`.
+* Generación automática de la migración para las tablas `devices` y `loans`.
+
+> **Evidencia alembic init:**
+> ![alembic_init](imagenes/Captura%20de%20ejecución%20de%20alembic%20init.png)
+
+> **Evidencia creación de migración:**
+> ![alembic_revision](imagenes/--autogenerate.png)
+
+> **Evidencia aplicación de migración:**
+> ![alembic_upgrade](imagenes/Crear%20dispositivo.png)
+
+### 2. Estructura de Tablas en la Base de Datos
+Sincronización exitosa con el motor de base de datos MySQL a través de XAMPP.
+
+> **Evidencia phpMyAdmin:**
+> ![Aquí pones la captura que me mandaste donde se ven las tablas `devices`, `loans`, `users` y `alembic_version`](imagenes/Tablas%20en%20phpadmin.png)
+
+### 3. Documentación e Interfaz de Swagger
+Estructuración de endpoints organizados por los tags exigidos: Users, Devices y Loans.
+
+> **Evidencia Swagger UI:**
+> ![Modulos desplegados](imagenes/modulos%20desplegados.png)
+
+---
+
+## 🧠 Reflexión sobre la importancia de las Migraciones y el Modelado Relacional
+
+1. **Migraciones con Alembic:** Centralizar el control de versiones de la base de datos directamente en el código del backend elimina el riesgo de desincronización entre desarrolladores. Permite rastrear cambios estructurales con la misma precisión con la que Git rastrea el código fuente.
+2. **Modelado Relacional y Joins:** El uso de relaciones bidireccionales (`relationship`) y restricciones de integridad referencial (`ForeignKey`) asegura que no existan datos huérfanos (como un préstamo sin usuario). Las consultas optimizadas con Joins permiten construir payloads JSON jerárquicos y limpios esenciales para el consumo de aplicaciones modernas.
