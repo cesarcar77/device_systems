@@ -141,3 +141,36 @@ Estructuración de endpoints organizados por los tags exigidos: Users, Devices y
 
 1. **Migraciones con Alembic:** Centralizar el control de versiones de la base de datos directamente en el código del backend elimina el riesgo de desincronización entre desarrolladores. Permite rastrear cambios estructurales con la misma precisión con la que Git rastrea el código fuente.
 2. **Modelado Relacional y Joins:** El uso de relaciones bidireccionales (`relationship`) y restricciones de integridad referencial (`ForeignKey`) asegura que no existan datos huérfanos (como un préstamo sin usuario). Las consultas optimizadas con Joins permiten construir payloads JSON jerárquicos y limpios esenciales para el consumo de aplicaciones modernas.
+
+# Sistema de Gestión e Inventario de Equipos Tecnológicos - API Seguridad
+
+## 🛠️ Descripción del Proyecto
+Esta sección detalla la implementación de la capa de autenticación, autorización y seguridad para la API REST del sistema de inventario de equipos. Se incorporó hashing de contraseñas con Bcrypt, tokens JWT, Rate Limiting (SlowAPI) y middlewares de auditoría.
+
+---
+
+## 🚀 Evidencias de Pruebas Funcionales (Fase 13)
+
+### 1. Registro de Usuario Exitoso (Admin)
+Se verifica la creación del usuario administrador en la base de datos con la contraseña encriptada.
+![Registro Exitoso](imageneS/captura%201%20resgistro.png)
+
+### 2. Validación de Contraseñas Fuertes
+Pydantic frena las peticiones si la contraseña no cumple con los criterios de seguridad (Mayúsculas, caracteres especiales y longitud).
+![Validación Pydantic](imagenes/captrura2%20registro%20con%20contraseña%20debil.png)
+
+### 3. Autenticación y Generación de Token JWT
+El endpoint `/auth/login` valida las credenciales contra MySQL y genera el token Bearer de acceso.
+![Login JWT](imagenes/captura4%20inico%20de%20sesion%20por%20token.png)
+
+### 4. Consumo de Endpoint Protegido (`/auth/me`)
+Uso del token generado en la cabecera de autorización para recuperar los datos del perfil activo.
+![Endpoint Protegido](imagenes/captura5%20consulta%20datos.png)
+
+### 5. Control de Peticiones (Rate Limiting - 429)
+Demostración del bloqueo automático del servidor tras exceder el límite de peticiones configurado por minuto.
+![Rate Limiting](./ruta_a_tus_imagenes/captura6_limit.png)
+
+### 6. Control de Acceso (403 Forbidden) y Auditoría de Cabeceras
+Validación del sistema bloqueando usuarios no autentificados y muestra de las cabeceras `x-request-id` y `x-process-time` inyectadas por el middleware.
+![Middleware y Seguridad](./ruta_a_tus_imagenes/captura7_headers.png)

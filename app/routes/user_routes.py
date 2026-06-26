@@ -1,8 +1,11 @@
 # app/routes/user_routes.py
+from app.limiter import limiter
+from fastapi import Request
+from app.dependencies.auth_dependency import get_current_active_user
+from app.models.user_model import UserModel
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
-
 # Importamos lo que construimos en los pasos anteriores
 from app.dependencies.database_dependency import get_db
 from app.schemas.user_schema import UserCreate, UserUpdate, UserPatch, UserResponse
@@ -83,3 +86,36 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="No se puede eliminar un usuario inexistente.")
     user_service.delete_user(db=db, db_user=db_user)
     return {"detail": f"Usuario con ID {user_id} eliminado correctamente."}
+
+@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED, summary="Crear un nuevo usuario")
+def create_user(user: UserCreate, db: Session = Depends(get_db)):
+    return UserService.create(db, user)
+
+# PROTEGIDO: Solo usuarios autenticados (lleva Depends(get_current_active_user))
+@router.get("/", response_model=List[UserResponse], summary="Obtener lista de usuarios con filtros")
+def get_users(db: Session = Depends(get_db), current_user: UserModel = Depends(get_current_active_user)):
+    return UserService.get_all(db)
+
+# PROTEGIDO: Solo usuarios autenticados
+@router.get("/{user_id}", response_model=UserResponse, summary="Obtener un usuario por su ID")
+def get_user_by_id(user_id: int, db: Session = Depends(get_db), current_user: UserModel = Depends(get_current_active_user)):
+    return UserService.get_by_id(db, user_id)
+
+@router.put("/{user_id}", response_model=UserResponse, summary="Actualizar completamente un usuario")
+def update_user(user_id: int, user_data: UserCreate, db: Session = Depends(get_db)):
+    return UserService.update(db, user_id, user_data)
+
+@router.patch("/{user_id}", response_model=UserResponse, summary="Actualizar parcialmente un usuario")
+def patch_user(user_id: int, user_data: dict, db: Session = Depends(get_db)):
+    return UserService.patch(db, user_id, user_data)
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar un usuario")
+def delete_user(user_id: int, db: Session = Depends(get_db)):
+    UserService.delete(db, user_id)
+    return None
+
+# 2. Modifica la función del GET general agregando el parámetro y el decorador:
+@router.get("/", response_model=List[UserResponse], summary="Obtener lista de usuarios con filtros")
+@limiter.limit("30/minute") # <-- LÍMITE SUGERIDO POR LA GUÍA
+def get_users(request: Request, db: Session = Depends(get_db), current_user: UserModel = Depends(get_current_active_user)):
+    return UserService.get_all(db)

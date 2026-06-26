@@ -1,4 +1,6 @@
 # app/routes/device_routes.py
+from app.dependencies.auth_dependency import RoleChecker
+from app.models.user_model import UserModel
 from fastapi import APIRouter, Depends, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -39,5 +41,33 @@ def update_device(device_id: int, device: DeviceUpdate, db: Session = Depends(ge
 
 @router.delete("/{device_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar un dispositivo")
 def delete_device(device_id: int, db: Session = Depends(get_db)):
+    DeviceService.delete(db, device_id)
+    return None
+
+# Instancias de los validadores de roles
+require_admin_or_support = RoleChecker(["admin", "support"])
+require_admin_only = RoleChecker(["admin"])
+
+# PROTEGIDO: Solo Admin o Support pueden crear equipos
+@router.post("/", response_model=DeviceResponse, status_code=status.HTTP_201_CREATED, summary="Crear un nuevo dispositivo")
+def create_device(device: DeviceCreate, db: Session = Depends(get_db), allowed_user: UserModel = Depends(require_admin_or_support)):
+    return DeviceService.create(db, device)
+
+@router.get("/", response_model=List[DeviceResponse], summary="Listar y filtrar dispositivos")
+def get_devices(db: Session = Depends(get_db)):
+    return DeviceService.get_all(db)
+
+@router.get("/{device_id}", response_model=DeviceResponse, summary="Obtener dispositivo por ID")
+def get_device_by_id(device_id: int, db: Session = Depends(get_db)):
+    return DeviceService.get_by_id(db, device_id)
+
+# PROTEGIDO: Solo Admin o Support pueden actualizar equipos
+@router.put("/{device_id}", response_model=DeviceResponse, summary="Actualizar dispositivo por completo")
+def update_device(device_id: int, device_data: DeviceCreate, db: Session = Depends(get_db), allowed_user: UserModel = Depends(require_admin_or_support)):
+    return DeviceService.update(db, device_id, device_data)
+
+# PROTEGIDO: Exclusivo para Administradores
+@router.delete("/{device_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar un dispositivo")
+def delete_device(device_id: int, db: Session = Depends(get_db), allowed_user: UserModel = Depends(require_admin_only)):
     DeviceService.delete(db, device_id)
     return None
